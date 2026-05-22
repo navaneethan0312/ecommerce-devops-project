@@ -1,0 +1,75 @@
+name: Production Deployment
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+
+  deploy-production:
+
+    runs-on: ubuntu-latest
+
+    environment:
+      name: production
+
+    steps:
+
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+
+        with:
+          node-version: 20
+
+      - name: Install Frontend Dependencies
+        run: |
+          cd frontend
+          npm install
+
+      - name: Build Frontend
+        run: |
+          cd frontend
+          npm run build
+
+      - name: Install Backend Dependencies
+        run: |
+          cd backend
+          npm install
+
+      - name: Deploy To Production
+        uses: appleboy/ssh-action@v1.0.3
+
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+
+          script: |
+
+            cd ~/ecommerce-devops-project
+
+            git checkout main
+
+            git pull origin main
+
+            cd backend
+
+            npm install
+
+            pm2 restart ecommerce-backend
+
+            cd ../frontend
+
+            npm install
+
+            npm run build
+
+            sudo rm -rf /var/www/production/*
+
+            sudo cp -r dist/* /var/www/production/
+
+            echo "PRODUCTION DEPLOYMENT SUCCESS"
