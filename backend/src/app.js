@@ -2,15 +2,28 @@ const express = require("express");
 const cors = require("cors");
 require("dotenv").config();
 
+const connectDB = require("./config/dbConnect");
+const sequelize = require("./config/database");
+
 const app = express();
 
 app.use(cors());
 app.use(express.json());
 
+connectDB();
+
+sequelize.sync({ alter: true })
+  .then(() => {
+    console.log("Database Synced");
+  })
+  .catch((err) => {
+    console.log(err);
+  });
+
 app.get("/", (req, res) => {
   res.json({
     success: true,
-    message: "Ecommerce Backend Running"
+    message: "Ecommerce Backend Running",
   });
 });
 
