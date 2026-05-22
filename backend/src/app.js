@@ -5,10 +5,14 @@ require("dotenv").config();
 const connectDB = require("./config/dbConnect");
 const sequelize = require("./config/database");
 
+const authRoutes = require("./routes/authRoutes");
+
 const app = express();
 
 app.use(cors());
 app.use(express.json());
+
+app.use("/api/auth", authRoutes);
 
 connectDB();
 
