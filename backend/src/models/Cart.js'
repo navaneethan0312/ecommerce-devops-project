@@ -1,0 +1,14 @@
+const { DataTypes } = require("sequelize");
+
+const sequelize = require("../config/database");
+
+const Cart = sequelize.define("Cart", {
+
+  quantity: {
+    type: DataTypes.INTEGER,
+    defaultValue: 1,
+  },
+
+});
+
+module.exports = Cart;
