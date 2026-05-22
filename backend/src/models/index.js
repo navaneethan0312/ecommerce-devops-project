@@ -11,6 +11,9 @@ Product.belongsToMany(User, {
   through: Cart,
 });
 
+Cart.belongsTo(User);
+Cart.belongsTo(Product);
+
 User.hasMany(Order);
 
 Order.belongsTo(User);

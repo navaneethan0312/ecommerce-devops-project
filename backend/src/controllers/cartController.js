@@ -5,6 +5,26 @@ const addToCart = async (req, res) => {
 
     const { productId, quantity } = req.body;
 
+    const existingCart = await Cart.findOne({
+      where: {
+        UserId: req.user.id,
+        ProductId: productId,
+      },
+    });
+
+    if (existingCart) {
+
+      existingCart.quantity += quantity;
+
+      await existingCart.save();
+
+      return res.status(200).json({
+        success: true,
+        message: "Cart updated",
+        cart: existingCart,
+      });
+    }
+
     const cart = await Cart.create({
       UserId: req.user.id,
       ProductId: productId,
@@ -18,6 +38,8 @@ const addToCart = async (req, res) => {
     });
 
   } catch (error) {
+
+    console.log(error);
 
     res.status(500).json({
       success: false,

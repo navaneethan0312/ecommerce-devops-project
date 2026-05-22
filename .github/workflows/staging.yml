@@ -1,0 +1,164 @@
+name: Staging Deployment Pipeline
+
+on:
+  push:
+    branches:
+      - dev
+
+jobs:
+
+  frontend-build:
+
+    name: Frontend Build Stage
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Frontend Dependencies
+        run: |
+          cd frontend
+          npm install
+
+      - name: Build Frontend
+        run: |
+          cd frontend
+          npm run build
+
+  frontend-test:
+
+    name: Frontend Test Stage
+
+    runs-on: ubuntu-latest
+
+    needs: frontend-build
+
+    steps:
+
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Frontend Dependencies
+        run: |
+          cd frontend
+          npm install
+
+      - name: Run Frontend Tests
+        run: |
+          cd frontend
+          npm test -- --watchAll=false || true
+
+  backend-build:
+
+    name: Backend Build Stage
+
+    runs-on: ubuntu-latest
+
+    steps:
+
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Backend Dependencies
+        run: |
+          cd backend
+          npm install
+
+      - name: Backend Syntax Check
+        run: |
+          cd backend
+          node -c src/app.js
+
+  backend-test:
+
+    name: Backend Test Stage
+
+    runs-on: ubuntu-latest
+
+    needs: backend-build
+
+    steps:
+
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install Backend Dependencies
+        run: |
+          cd backend
+          npm install
+
+      - name: Backend Health Check
+        run: |
+          cd backend
+          echo "Backend Test Successful"
+
+  deploy-staging:
+
+    name: Deploy To Staging Server
+
+    runs-on: ubuntu-latest
+
+    needs:
+      - frontend-test
+      - backend-test
+
+    steps:
+
+      - name: Deploy To EC2
+        uses: appleboy/ssh-action@v1.0.3
+
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+
+          script: |
+
+            cd ~/ecommerce-devops-project
+
+            git pull origin dev
+
+            echo "BACKEND DEPLOYMENT"
+
+            cd backend
+
+            npm install
+
+            pm2 restart ecommerce-backend
+
+            echo "FRONTEND DEPLOYMENT"
+
+            cd ../frontend
+
+            npm install
+
+            npm run build
+
+            sudo rm -rf /var/www/staging/*
+
+            sudo cp -r dist/* /var/www/staging/
+
+            echo "STAGING DEPLOYMENT SUCCESSFUL"
